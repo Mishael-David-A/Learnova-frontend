@@ -14,7 +14,11 @@ function CourseDetails() {
   const [editingLessonId, setEditingLessonId] = useState(null);
   const [selectedLesson, setSelectedLesson] = useState(null);
 
+  const [completedLessonIds, setCompletedLessonIds] = useState([]);
+  const [progressPercentage, setProgressPercentage] = useState(0);
+
   const user = JSON.parse(localStorage.getItem("learnovaUser") || "null");
+  const userId = user ? user.id : null;
 
   const isInstructor =
     user &&
@@ -47,7 +51,7 @@ function CourseDetails() {
   }, [id]);
 
   const loadLessons = async () => {
-    if (!user) {
+    if (!userId) {
       return;
     }
 
@@ -71,13 +75,45 @@ function CourseDetails() {
     }
   };
 
+  const loadProgress = async () => {
+    if (!userId || !enrolled) {
+      setCompletedLessonIds([]);
+      setProgressPercentage(0);
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `http://localhost:8080/api/courses/${id}/progress`,
+        {
+          credentials: "include",
+        }
+      );
+
+      if (!response.ok) {
+        return;
+      }
+
+      const data = await response.json();
+
+      setProgressPercentage(data.progressPercentage || 0);
+      setCompletedLessonIds(data.completedLessonIds || []);
+    } catch (error) {
+      console.error("Unable to load progress");
+    }
+  };
+
   useEffect(() => {
     loadLessons();
-  }, [id, enrolled, user]);
+  }, [id, enrolled, userId]);
+
+  useEffect(() => {
+    loadProgress();
+  }, [id, enrolled, userId]);
 
   useEffect(() => {
     const checkEnrollment = async () => {
-      if (!user) {
+      if (!userId) {
         return;
       }
 
@@ -106,7 +142,7 @@ function CourseDetails() {
     };
 
     checkEnrollment();
-  }, [id, user]);
+  }, [id, userId]);
 
   const enroll = async () => {
     try {
@@ -126,6 +162,7 @@ function CourseDetails() {
       setEnrolled(true);
       setMessage("You have enrolled in this course.");
       loadLessons();
+      loadProgress();
     } catch (error) {
       setMessage("Unable to connect to server");
     }
@@ -149,6 +186,8 @@ function CourseDetails() {
       setEnrolled(false);
       setSelectedLesson(null);
       setLessons([]);
+      setCompletedLessonIds([]);
+      setProgressPercentage(0);
       setMessage("You have unenrolled from this course.");
     } catch (error) {
       setMessage("Unable to connect to server");
@@ -241,6 +280,42 @@ function CourseDetails() {
     }
   };
 
+  const updateLessonProgress = async (lessonId, completed) => {
+    try {
+      const response = await fetch(
+        `http://localhost:8080/api/lessons/${lessonId}/progress`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            completed: completed,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        setMessage("Unable to update lesson progress");
+        return;
+      }
+
+      const data = await response.json();
+
+      setProgressPercentage(data.progressPercentage || 0);
+      setCompletedLessonIds(data.completedLessonIds || []);
+
+      setMessage(
+        completed
+          ? "Lesson marked as complete."
+          : "Lesson marked as incomplete."
+      );
+    } catch (error) {
+      setMessage("Unable to connect to server");
+    }
+  };
+
   if (!course) {
     return <p>{message || "Loading course..."}</p>;
   }
@@ -282,6 +357,23 @@ function CourseDetails() {
 
       {message && <p className="message">{message}</p>}
 
+      {enrolled && (
+        <div className="progress-section">
+          <h3>Your progress</h3>
+
+          <div className="progress-bar">
+            <div
+              className="progress-fill"
+              style={{
+                width: `${progressPercentage}%`,
+              }}
+            ></div>
+          </div>
+
+          <p>{progressPercentage}% completed</p>
+        </div>
+      )}
+
       <hr />
 
       <h3>Lessons</h3>
@@ -293,32 +385,61 @@ function CourseDetails() {
           )}
 
           <div className="lesson-list">
-            {lessons.map((lesson) => (
-              <div className="lesson-item" key={lesson.id}>
-                <h4>
-                  {lesson.orderIndex}. {lesson.title}
-                </h4>
+            {lessons.map((lesson) => {
+              const isCompleted = completedLessonIds.includes(
+                lesson.id
+              );
 
-                {isInstructor && (
-                  <div className="lesson-actions">
-                    <button onClick={() => startEditingLesson(lesson)}>
-                      Edit
-                    </button>
+              return (
+                <div className="lesson-item" key={lesson.id}>
+                  <h4>
+                    {lesson.orderIndex}. {lesson.title}
+                  </h4>
 
+                  {enrolled && (
+                    <p>
+                      {isCompleted
+                        ? "Completed"
+                        : "Not completed"}
+                    </p>
+                  )}
+
+                  {isInstructor && (
+                    <div className="lesson-actions">
+                      <button onClick={() => startEditingLesson(lesson)}>
+                        Edit
+                      </button>
+
+                      <button
+                        className="delete-button"
+                        onClick={() => deleteLesson(lesson.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
+
+                  <button onClick={() => setSelectedLesson(lesson)}>
+                    Open lesson
+                  </button>
+
+                  {enrolled && (
                     <button
-                      className="delete-button"
-                      onClick={() => deleteLesson(lesson.id)}
+                      onClick={() =>
+                        updateLessonProgress(
+                          lesson.id,
+                          !isCompleted
+                        )
+                      }
                     >
-                      Delete
+                      {isCompleted
+                        ? "Mark as incomplete"
+                        : "Mark as complete"}
                     </button>
-                  </div>
-                )}
-
-                <button onClick={() => setSelectedLesson(lesson)}>
-                  Open lesson
-                </button>
-              </div>
-            ))}
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           {selectedLesson && (
@@ -326,6 +447,23 @@ function CourseDetails() {
               <h3>{selectedLesson.title}</h3>
 
               <p>{selectedLesson.content}</p>
+
+              {enrolled && (
+                <button
+                  onClick={() =>
+                    updateLessonProgress(
+                      selectedLesson.id,
+                      !completedLessonIds.includes(
+                        selectedLesson.id
+                      )
+                    )
+                  }
+                >
+                  {completedLessonIds.includes(selectedLesson.id)
+                    ? "Mark as incomplete"
+                    : "Mark as complete"}
+                </button>
+              )}
 
               <button onClick={() => setSelectedLesson(null)}>
                 Close lesson
