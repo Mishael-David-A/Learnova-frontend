@@ -385,7 +385,7 @@ function CourseDetails() {
           )}
 
           <div className="lesson-list">
-            {lessons.map((lesson) => {
+            {lessons.map((lesson, index) => {
               const isCompleted = completedLessonIds.includes(
                 lesson.id
               );
@@ -393,7 +393,7 @@ function CourseDetails() {
               return (
                 <div className="lesson-item" key={lesson.id}>
                   <h4>
-                    {lesson.orderIndex}. {lesson.title}
+                    {index + 1}. {lesson.title}
                   </h4>
 
                   {enrolled && (

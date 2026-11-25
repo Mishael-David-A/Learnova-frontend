@@ -22,6 +22,7 @@ function App() {
 
   const [courses, setCourses] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const [editingCourseId, setEditingCourseId] = useState(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -35,20 +36,32 @@ function App() {
     if (savedUser) {
       setUser(JSON.parse(savedUser));
     }
-
-    loadCourses();
   }, []);
 
   useEffect(() => {
-    loadCourses();
-  }, [selectedCategory]);
+    const delay = setTimeout(() => {
+      loadCourses();
+    }, 300);
+
+    return () => clearTimeout(delay);
+  }, [selectedCategory, searchTerm]);
 
   const loadCourses = async () => {
     try {
-      const url = selectedCategory
-        ? `http://localhost:8080/api/courses?category=${encodeURIComponent(
-            selectedCategory
-          )}`
+      const params = new URLSearchParams();
+
+      if (selectedCategory) {
+        params.append("category", selectedCategory);
+      }
+
+      if (searchTerm.trim()) {
+        params.append("search", searchTerm.trim());
+      }
+
+      const queryString = params.toString();
+
+      const url = queryString
+        ? `http://localhost:8080/api/courses?${queryString}`
         : "http://localhost:8080/api/courses";
 
       const response = await fetch(url);
@@ -349,6 +362,16 @@ function App() {
 
                     <section className="courses-section">
                       <h2>Courses</h2>
+
+                      <input
+                        type="text"
+                        placeholder="Search courses by title"
+                        value={searchTerm}
+                        onChange={(event) =>
+                          setSearchTerm(event.target.value)
+                        }
+                        className="search-input"
+                      />
 
                       <select
                         className="category-filter"
