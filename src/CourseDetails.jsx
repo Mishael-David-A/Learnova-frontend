@@ -22,6 +22,8 @@ function CourseDetails() {
     course.instructor &&
     course.instructor.id === user.id;
 
+  const canViewLessons = isInstructor || enrolled;
+
   useEffect(() => {
     const loadCourse = async () => {
       try {
@@ -45,13 +47,20 @@ function CourseDetails() {
   }, [id]);
 
   const loadLessons = async () => {
+    if (!user) {
+      return;
+    }
+
     try {
       const response = await fetch(
-        `http://localhost:8080/api/courses/${id}/lessons`
+        `http://localhost:8080/api/courses/${id}/lessons`,
+        {
+          credentials: "include",
+        }
       );
 
       if (!response.ok) {
-        setMessage("Unable to load lessons");
+        setLessons([]);
         return;
       }
 
@@ -64,10 +73,14 @@ function CourseDetails() {
 
   useEffect(() => {
     loadLessons();
-  }, [id]);
+  }, [id, enrolled, user]);
 
   useEffect(() => {
     const checkEnrollment = async () => {
+      if (!user) {
+        return;
+      }
+
       try {
         const response = await fetch(
           "http://localhost:8080/api/enrollments/my",
@@ -93,7 +106,7 @@ function CourseDetails() {
     };
 
     checkEnrollment();
-  }, [id]);
+  }, [id, user]);
 
   const enroll = async () => {
     try {
@@ -112,6 +125,7 @@ function CourseDetails() {
 
       setEnrolled(true);
       setMessage("You have enrolled in this course.");
+      loadLessons();
     } catch (error) {
       setMessage("Unable to connect to server");
     }
@@ -134,6 +148,7 @@ function CourseDetails() {
 
       setEnrolled(false);
       setSelectedLesson(null);
+      setLessons([]);
       setMessage("You have unenrolled from this course.");
     } catch (error) {
       setMessage("Unable to connect to server");
@@ -271,49 +286,55 @@ function CourseDetails() {
 
       <h3>Lessons</h3>
 
-      {lessons.length === 0 && <p>No lessons have been added yet.</p>}
+      {canViewLessons ? (
+        <>
+          {lessons.length === 0 && (
+            <p>No lessons have been added yet.</p>
+          )}
 
-      <div className="lesson-list">
-        {lessons.map((lesson) => (
-          <div className="lesson-item" key={lesson.id}>
-            <h4>
-              {lesson.orderIndex}. {lesson.title}
-            </h4>
+          <div className="lesson-list">
+            {lessons.map((lesson) => (
+              <div className="lesson-item" key={lesson.id}>
+                <h4>
+                  {lesson.orderIndex}. {lesson.title}
+                </h4>
 
-            {isInstructor && (
-              <div className="lesson-actions">
-                <button onClick={() => startEditingLesson(lesson)}>
-                  Edit
-                </button>
+                {isInstructor && (
+                  <div className="lesson-actions">
+                    <button onClick={() => startEditingLesson(lesson)}>
+                      Edit
+                    </button>
 
-                <button
-                  className="delete-button"
-                  onClick={() => deleteLesson(lesson.id)}
-                >
-                  Delete
+                    <button
+                      className="delete-button"
+                      onClick={() => deleteLesson(lesson.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
+
+                <button onClick={() => setSelectedLesson(lesson)}>
+                  Open lesson
                 </button>
               </div>
-            )}
-
-            {enrolled && (
-              <button onClick={() => setSelectedLesson(lesson)}>
-                Open lesson
-              </button>
-            )}
+            ))}
           </div>
-        ))}
-      </div>
 
-      {selectedLesson && (
-        <div className="lesson-content">
-          <h3>{selectedLesson.title}</h3>
+          {selectedLesson && (
+            <div className="lesson-content">
+              <h3>{selectedLesson.title}</h3>
 
-          <p>{selectedLesson.content}</p>
+              <p>{selectedLesson.content}</p>
 
-          <button onClick={() => setSelectedLesson(null)}>
-            Close lesson
-          </button>
-        </div>
+              <button onClick={() => setSelectedLesson(null)}>
+                Close lesson
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <p>Enroll in this course to access lessons.</p>
       )}
 
       {isInstructor && (
