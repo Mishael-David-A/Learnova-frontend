@@ -17,6 +17,11 @@ function CourseDetails() {
   const [completedLessonIds, setCompletedLessonIds] = useState([]);
   const [progressPercentage, setProgressPercentage] = useState(0);
 
+  const [reviews, setReviews] = useState([]);
+  const [averageRating, setAverageRating] = useState(0);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState("");
+
   const user = JSON.parse(localStorage.getItem("learnovaUser") || "null");
   const userId = user ? user.id : null;
 
@@ -103,6 +108,58 @@ function CourseDetails() {
     }
   };
 
+  const loadReviews = async () => {
+    try {
+      const response = await fetch(
+        `http://localhost:8080/api/courses/${id}/reviews`
+      );
+
+      if (!response.ok) {
+        return;
+      }
+
+      const data = await response.json();
+
+      setReviews(data.reviews || []);
+      setAverageRating(data.averageRating || 0);
+    } catch (error) {
+      console.error("Unable to load reviews");
+    }
+  };
+
+  const submitReview = async (event) => {
+    event.preventDefault();
+
+    try {
+      const response = await fetch(
+        `http://localhost:8080/api/courses/${id}/reviews`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            rating: reviewRating,
+            reviewText: reviewText,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        setMessage("Unable to submit review");
+        return;
+      }
+
+      setReviewRating(5);
+      setReviewText("");
+      setMessage("Review submitted successfully!");
+      loadReviews();
+    } catch (error) {
+      setMessage("Unable to connect to server");
+    }
+  };
+
   useEffect(() => {
     loadLessons();
   }, [id, enrolled, userId]);
@@ -110,6 +167,10 @@ function CourseDetails() {
   useEffect(() => {
     loadProgress();
   }, [id, enrolled, userId]);
+
+  useEffect(() => {
+    loadReviews();
+  }, [id]);
 
   useEffect(() => {
     const checkEnrollment = async () => {
@@ -474,6 +535,66 @@ function CourseDetails() {
       ) : (
         <p>Enroll in this course to access lessons.</p>
       )}
+
+      <div className="reviews-section">
+        <h3>Ratings and Reviews</h3>
+
+        <p>
+          <strong>Average Rating:</strong>{" "}
+          {averageRating.toFixed(1)} / 5
+        </p>
+
+        {enrolled && (
+          <form onSubmit={submitReview}>
+            <h4>Write a review</h4>
+
+            <select
+              value={reviewRating}
+              onChange={(event) =>
+                setReviewRating(Number(event.target.value))
+              }
+            >
+              <option value="1">1 - Very Poor</option>
+              <option value="2">2 - Poor</option>
+              <option value="3">3 - Average</option>
+              <option value="4">4 - Good</option>
+              <option value="5">5 - Excellent</option>
+            </select>
+
+            <textarea
+              placeholder="Write your review"
+              value={reviewText}
+              onChange={(event) =>
+                setReviewText(event.target.value)
+              }
+              required
+            ></textarea>
+
+            <button type="submit">Submit Review</button>
+          </form>
+        )}
+
+        {reviews.length === 0 ? (
+          <p>No reviews yet.</p>
+        ) : (
+          <div className="review-list">
+            {reviews.map((review) => (
+              <div className="review-item" key={review.id}>
+                <p>
+                  <strong>
+                    {review.student
+                      ? review.student.name
+                      : "Student"}
+                  </strong>{" "}
+                  rated {review.rating}/5
+                </p>
+
+                <p>{review.reviewText}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {isInstructor && (
         <div className="lesson-form">
