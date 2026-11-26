@@ -272,3 +272,34 @@
   outline: none;
   border-color: #4a90e2;
 }
+.instructor-dashboard {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.dashboard-stats {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.dashboard-card {
+  flex: 1;
+  background: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 10px;
+  padding: 25px;
+  text-align: center;
+}
+
+.dashboard-card h3 {
+  font-size: 40px;
+  margin: 0;
+  color: #2563eb;
+}
+
+.dashboard-card p {
+  margin: 5px 0 0;
+  color: #555555;
+}

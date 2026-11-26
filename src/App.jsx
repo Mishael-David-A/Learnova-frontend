@@ -1,5 +1,6 @@
 import MyEnrollments from "./MyEnrollments";
 import CourseDetails from "./CourseDetails";
+import InstructorDashboard from "./InstructorDashboard";
 import { Link, Route, Routes } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "./App.css";
@@ -216,6 +217,7 @@ function App() {
           <nav className="main-nav">
             <Link to="/">Home</Link>
             <Link to="/my-enrollments">My Enrollments</Link>
+            <Link to="/instructor-dashboard">Instructor Dashboard</Link>
           </nav>
         )}
 
@@ -442,6 +444,11 @@ function App() {
           />
 
           <Route path="/courses/:id" element={<CourseDetails />} />
+
+          <Route
+            path="/instructor-dashboard"
+            element={<InstructorDashboard />}
+          />
 
           <Route path="/my-enrollments" element={<MyEnrollments />} />
         </Routes>
