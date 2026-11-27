@@ -4,6 +4,9 @@ import { Link } from "react-router-dom";
 function InstructorDashboard() {
   const [dashboard, setDashboard] = useState(null);
   const [message, setMessage] = useState("");
+  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [students, setStudents] = useState([]);
+  const [studentsMessage, setStudentsMessage] = useState("");
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -29,6 +32,42 @@ function InstructorDashboard() {
 
     loadDashboard();
   }, []);
+
+  const viewStudents = async (course) => {
+    setSelectedCourse(course);
+    setStudents([]);
+    setStudentsMessage("");
+
+    try {
+      const response = await fetch(
+        `http://localhost:8080/api/enrollments/course/${course.id}/students`,
+        {
+          credentials: "include",
+        }
+      );
+
+      if (!response.ok) {
+        setStudentsMessage("Unable to load enrolled students.");
+        return;
+      }
+
+      const data = await response.json();
+
+      if (data.length === 0) {
+        setStudentsMessage("No students have enrolled in this course yet.");
+      } else {
+        setStudents(data);
+      }
+    } catch (error) {
+      setStudentsMessage("Unable to connect to server.");
+    }
+  };
+
+  const closeStudents = () => {
+    setSelectedCourse(null);
+    setStudents([]);
+    setStudentsMessage("");
+  };
 
   if (message) {
     return <p className="message">{message}</p>;
@@ -74,12 +113,46 @@ function InstructorDashboard() {
                 <strong>Category:</strong> {course.category}
               </p>
 
-              <Link to={`/courses/${course.id}`}>
-                Open Course
-              </Link>
+              <div className="course-actions">
+                <Link to={`/courses/${course.id}`}>
+                  Open Course
+                </Link>
+
+                <button
+                  onClick={() => viewStudents(course)}
+                >
+                  Students Enrolled
+                </button>
+              </div>
             </div>
           ))}
         </div>
+      )}
+
+      {selectedCourse && (
+        <section className="students-section">
+          <h3>
+            Students Enrolled in {selectedCourse.title}
+          </h3>
+
+          <button onClick={closeStudents}>
+            Close
+          </button>
+
+          {studentsMessage && (
+            <p className="message">{studentsMessage}</p>
+          )}
+
+          {students.length > 0 && (
+            <ul className="student-list">
+              {students.map((studentName, index) => (
+                <li key={index}>
+                  {studentName}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </section>
   );
