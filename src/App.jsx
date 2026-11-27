@@ -34,6 +34,17 @@ function App() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (message || error) {
+      const timer = setTimeout(() => {
+        setMessage("");
+        setError("");
+      }, 3000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [message, error]);
+
+  useEffect(() => {
     const savedUser = localStorage.getItem("learnovaUser");
 
     if (savedUser) {
