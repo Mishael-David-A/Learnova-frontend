@@ -285,6 +285,13 @@ function App() {
     }
   };
 
+  const isAdmin =
+    user &&
+    (user.role === "ADMIN" || user.role === "ROLE_ADMIN");
+
+  const isCourseOwner = (course) =>
+    course.instructor && course.instructor.id === user.id;
+
   return (
     <div className="app">
       <header className="header">
@@ -508,9 +515,9 @@ function App() {
                                 <strong>Category:</strong> {course.category}
                               </p>
 
-                              {course.instructor &&
-                                course.instructor.id === user.id && (
-                                  <div className="course-actions">
+                              {(isCourseOwner(course) || isAdmin) && (
+                                <div className="course-actions">
+                                  {isCourseOwner(course) && (
                                     <button
                                       onClick={(event) => {
                                         event.preventDefault();
@@ -519,18 +526,19 @@ function App() {
                                     >
                                       Edit
                                     </button>
+                                  )}
 
-                                    <button
-                                      className="delete-button"
-                                      onClick={(event) => {
-                                        event.preventDefault();
-                                        deleteCourse(course.id);
-                                      }}
-                                    >
-                                      Delete
-                                    </button>
-                                  </div>
-                                )}
+                                  <button
+                                    className="delete-button"
+                                    onClick={(event) => {
+                                      event.preventDefault();
+                                      deleteCourse(course.id);
+                                    }}
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </Link>
                         ))}
