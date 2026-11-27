@@ -1,160 +1,161 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
+
+const API_URL = "http://localhost:8080";
 
 function InstructorDashboard() {
-  const [dashboard, setDashboard] = useState(null);
+  const [courses, setCourses] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [message, setMessage] = useState("");
-  const [selectedCourse, setSelectedCourse] = useState(null);
-  const [students, setStudents] = useState([]);
-  const [studentsMessage, setStudentsMessage] = useState("");
 
-  useEffect(() => {
-    const loadDashboard = async () => {
-      try {
-        const response = await fetch(
-          "http://localhost:8080/api/instructor/dashboard",
-          {
-            credentials: "include",
-          }
-        );
+  const user = JSON.parse(
+    localStorage.getItem("learnovaUser") || "null"
+  );
 
-        if (!response.ok) {
-          setMessage("Unable to load instructor dashboard");
-          return;
-        }
-
-        const data = await response.json();
-        setDashboard(data);
-      } catch (error) {
-        setMessage("Unable to connect to server");
-      }
-    };
-
-    loadDashboard();
-  }, []);
-
-  const viewStudents = async (course) => {
-    setSelectedCourse(course);
-    setStudents([]);
-    setStudentsMessage("");
-
+  const loadCourses = async () => {
     try {
-      const response = await fetch(
-        `http://localhost:8080/api/enrollments/course/${course.id}/students`,
+      const response = await axios.get(
+        `${API_URL}/api/courses`,
         {
-          credentials: "include",
+          withCredentials: true,
         }
       );
 
-      if (!response.ok) {
-        setStudentsMessage("Unable to load enrolled students.");
-        return;
-      }
+      const instructorCourses = response.data.filter(
+        (course) =>
+          course.instructor &&
+          course.instructor.email === user.email
+      );
 
-      const data = await response.json();
-
-      if (data.length === 0) {
-        setStudentsMessage("No students have enrolled in this course yet.");
-      } else {
-        setStudents(data);
-      }
+      setCourses(instructorCourses);
     } catch (error) {
-      setStudentsMessage("Unable to connect to server.");
+      console.error(error);
     }
   };
 
-  const closeStudents = () => {
-    setSelectedCourse(null);
-    setStudents([]);
-    setStudentsMessage("");
+  const loadReviews = async () => {
+    try {
+      const response = await axios.get(
+        `${API_URL}/api/reviews/instructor`,
+        {
+          withCredentials: true,
+        }
+      );
+
+      setReviews(response.data);
+    } catch (error) {
+      console.error(error);
+    }
   };
 
-  if (message) {
-    return <p className="message">{message}</p>;
-  }
+  useEffect(() => {
+    if (user) {
+      loadCourses();
+      loadReviews();
+    }
+  }, []);
 
-  if (!dashboard) {
-    return <p>Loading instructor dashboard...</p>;
-  }
+  const deleteReview = async (reviewId) => {
+    try {
+      await axios.delete(
+        `${API_URL}/api/reviews/${reviewId}`,
+        {
+          withCredentials: true,
+        }
+      );
+
+      setMessage("Review deleted successfully");
+      loadReviews();
+    } catch (error) {
+      setMessage(
+        error.response?.data || "Could not delete review"
+      );
+    }
+  };
 
   return (
-    <section className="instructor-dashboard">
+    <div className="instructor-dashboard">
       <h2>Instructor Dashboard</h2>
 
-      <div className="dashboard-stats">
-        <div className="dashboard-card">
-          <h3>{dashboard.totalCourses}</h3>
-          <p>Total Courses</p>
-        </div>
+      <p>Welcome, {user?.name}</p>
 
-        <div className="dashboard-card">
-          <h3>{dashboard.totalStudents}</h3>
-          <p>Total Students</p>
-        </div>
-      </div>
+      {message && <p className="message">{message}</p>}
 
-      <h3>My Courses</h3>
+      <div className="dashboard-section">
+        <h3>Your Courses</h3>
 
-      {dashboard.courses.length === 0 ? (
-        <p>You have not created any courses yet.</p>
-      ) : (
-        <div className="course-list">
-          {dashboard.courses.map((course) => (
-            <div className="course-card" key={course.id}>
-              <h4>{course.title}</h4>
+        {courses.length === 0 ? (
+          <p>You have not created any courses yet.</p>
+        ) : (
+          <div className="course-list">
+            {courses.map((course) => (
+              <div className="course-card" key={course.id}>
+                <h4>{course.title}</h4>
 
-              <p>{course.description}</p>
+                <p>{course.category}</p>
 
-              <p>
-                <strong>Price:</strong> ₹{course.price}
-              </p>
+                <p>₹{course.price}</p>
 
-              <p>
-                <strong>Category:</strong> {course.category}
-              </p>
-
-              <div className="course-actions">
-                <Link to={`/courses/${course.id}`}>
+                <Link to={`/course/${course.id}`}>
                   Open Course
                 </Link>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="dashboard-section">
+        <h3>Students Enrolled</h3>
+
+        <p>
+          Enrollment details are available inside each course.
+        </p>
+      </div>
+
+      <div className="dashboard-section">
+        <h3>Review Management</h3>
+
+        {reviews.length === 0 ? (
+          <p>No reviews have been received yet.</p>
+        ) : (
+          <div className="review-management-list">
+            {reviews.map((review) => (
+              <div
+                className="review-management-card"
+                key={review.id}
+              >
+                <h4>{review.courseTitle}</h4>
+
+                <p>
+                  <strong>Student:</strong>{" "}
+                  {review.studentName}
+                </p>
+
+                <p>
+                  <strong>Rating:</strong>{" "}
+                  {review.rating} / 5
+                </p>
+
+                <p>
+                  <strong>Comment:</strong>{" "}
+                  {review.comment || "No comment"}
+                </p>
 
                 <button
-                  onClick={() => viewStudents(course)}
+                  onClick={() =>
+                    deleteReview(review.id)
+                  }
                 >
-                  Students Enrolled
+                  Delete Review
                 </button>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {selectedCourse && (
-        <section className="students-section">
-          <h3>
-            Students Enrolled in {selectedCourse.title}
-          </h3>
-
-          <button onClick={closeStudents}>
-            Close
-          </button>
-
-          {studentsMessage && (
-            <p className="message">{studentsMessage}</p>
-          )}
-
-          {students.length > 0 && (
-            <ul className="student-list">
-              {students.map((studentName, index) => (
-                <li key={index}>
-                  {studentName}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-    </section>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

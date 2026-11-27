@@ -169,3 +169,42 @@ code {
 .review-section button:hover {
   background-color: #1d4ed8;
 }
+.dashboard-section {
+  margin-top: 30px;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background-color: #ffffff;
+  text-align: left;
+}
+
+.review-management-list {
+  display: grid;
+  gap: 15px;
+}
+
+.review-management-card {
+  padding: 15px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background-color: #f9fafb;
+}
+
+.review-management-card p {
+  margin: 5px 0;
+}
+
+.review-management-card button {
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background-color: #dc2626;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-management-card button:hover {
+  background-color: #b91c1c;
+}
