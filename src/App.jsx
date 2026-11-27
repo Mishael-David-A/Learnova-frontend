@@ -200,10 +200,10 @@ function App() {
       return;
     }
 
-    if (!price || Number(price) < 0) {
-      setError("Please enter a valid price.");
-      return;
-    }
+   if (price === "" || isNaN(Number(price)) || Number(price) < 0) {
+  setError("Please enter a valid price.");
+  return;
+}
 
     if (!category) {
       setError("Please select a category.");
