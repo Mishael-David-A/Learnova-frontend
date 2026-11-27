@@ -1,7 +1,8 @@
 import MyEnrollments from "./MyEnrollments";
 import CourseDetails from "./CourseDetails";
 import InstructorDashboard from "./InstructorDashboard";
-import { Link, Route, Routes } from "react-router-dom";
+import Profile from "./Profile";
+import { Link, Route, Routes, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "./App.css";
 
@@ -14,6 +15,8 @@ const categories = [
 ];
 
 function App() {
+  const navigate = useNavigate();
+
   const [user, setUser] = useState(null);
   const [authMode, setAuthMode] = useState("login");
   const [name, setName] = useState("");
@@ -165,6 +168,7 @@ function App() {
     localStorage.removeItem("learnovaUser");
     setAuthMessage("");
     setAuthError("");
+    navigate("/");
   };
 
   const startEditing = (course) => {
@@ -200,10 +204,10 @@ function App() {
       return;
     }
 
-   if (price === "" || isNaN(Number(price)) || Number(price) < 0) {
-  setError("Please enter a valid price.");
-  return;
-}
+    if (price === "" || isNaN(Number(price)) || Number(price) < 0) {
+      setError("Please enter a valid price.");
+      return;
+    }
 
     if (!category) {
       setError("Please select a category.");
@@ -292,6 +296,7 @@ function App() {
             <Link to="/">Home</Link>
             <Link to="/my-enrollments">My Enrollments</Link>
             <Link to="/instructor-dashboard">Instructor Dashboard</Link>
+            <Link to="/profile">Profile</Link>
           </nav>
         )}
 
@@ -545,6 +550,11 @@ function App() {
           />
 
           <Route path="/my-enrollments" element={<MyEnrollments />} />
+
+          <Route
+            path="/profile"
+            element={<Profile user={user} setUser={setUser} />}
+          />
         </Routes>
       </main>
     </div>
