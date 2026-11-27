@@ -392,48 +392,56 @@ function App() {
 
                       <div className="course-list">
                         {courses.map((course) => (
-                          <div className="course-card" key={course.id}>
-                            <h3>
-                              <Link to={`/courses/${course.id}`}>
-                                {course.title}
-                              </Link>
-                            </h3>
+                          <Link
+                            to={`/courses/${course.id}`}
+                            className="course-card-link"
+                            key={course.id}
+                          >
+                            <div className="course-card">
+                              <h3>{course.title}</h3>
 
-                            <p>{course.description}</p>
+                              <p>{course.description}</p>
 
-                            <p>
-                              <strong>Instructor:</strong>{" "}
-                              {course.instructor
-                                ? course.instructor.name
-                                : "Unknown"}
-                            </p>
+                              <p>
+                                <strong>Instructor:</strong>{" "}
+                                {course.instructor
+                                  ? course.instructor.name
+                                  : "Unknown"}
+                              </p>
 
-                            <p>
-                              <strong>Price:</strong> ₹{course.price}
-                            </p>
+                              <p>
+                                <strong>Price:</strong> ₹{course.price}
+                              </p>
 
-                            <p>
-                              <strong>Category:</strong> {course.category}
-                            </p>
+                              <p>
+                                <strong>Category:</strong> {course.category}
+                              </p>
 
-                            {course.instructor &&
-                              course.instructor.id === user.id && (
-                                <div className="course-actions">
-                                  <button
-                                    onClick={() => startEditing(course)}
-                                  >
-                                    Edit
-                                  </button>
+                              {course.instructor &&
+                                course.instructor.id === user.id && (
+                                  <div className="course-actions">
+                                    <button
+                                      onClick={(event) => {
+                                        event.preventDefault();
+                                        startEditing(course);
+                                      }}
+                                    >
+                                      Edit
+                                    </button>
 
-                                  <button
-                                    className="delete-button"
-                                    onClick={() => deleteCourse(course.id)}
-                                  >
-                                    Delete
-                                  </button>
-                                </div>
-                              )}
-                          </div>
+                                    <button
+                                      className="delete-button"
+                                      onClick={(event) => {
+                                        event.preventDefault();
+                                        deleteCourse(course.id);
+                                      }}
+                                    >
+                                      Delete
+                                    </button>
+                                  </div>
+                                )}
+                            </div>
+                          </Link>
                         ))}
                       </div>
                     </section>

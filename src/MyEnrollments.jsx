@@ -45,30 +45,32 @@ function MyEnrollments() {
       ) : (
         <div className="course-list">
           {enrollments.map((enrollment) => (
-            <div className="course-card" key={enrollment.id}>
-              <h3>
-                <Link to={`/courses/${enrollment.course.id}`}>
-                  {enrollment.course.title}
-                </Link>
-              </h3>
+            <Link
+              to={`/courses/${enrollment.course.id}`}
+              className="course-card-link"
+              key={enrollment.id}
+            >
+              <div className="course-card">
+                <h3>{enrollment.course.title}</h3>
 
-              <p>{enrollment.course.description}</p>
+                <p>{enrollment.course.description}</p>
 
-              <p>
-                <strong>Instructor:</strong>{" "}
-                {enrollment.course.instructor
-                  ? enrollment.course.instructor.name
-                  : "Unknown"}
-              </p>
+                <p>
+                  <strong>Instructor:</strong>{" "}
+                  {enrollment.course.instructor
+                    ? enrollment.course.instructor.name
+                    : "Unknown"}
+                </p>
 
-              <p>
-                <strong>Price:</strong> ₹{enrollment.course.price}
-              </p>
+                <p>
+                  <strong>Price:</strong> ₹{enrollment.course.price}
+                </p>
 
-              <p>
-                <strong>Category:</strong> {enrollment.course.category}
-              </p>
-            </div>
+                <p>
+                  <strong>Category:</strong> {enrollment.course.category}
+                </p>
+              </div>
+            </Link>
           ))}
         </div>
       )}
