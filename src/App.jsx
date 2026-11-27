@@ -292,6 +292,17 @@ function App() {
   const isCourseOwner = (course) =>
     course.instructor && course.instructor.id === user.id;
 
+  const renderStars = (rating) => {
+    const fullStars = Math.round(rating || 0);
+
+    return (
+      <>
+        {"★".repeat(fullStars)}
+        {"☆".repeat(5 - fullStars)}
+      </>
+    );
+  };
+
   return (
     <div className="app">
       <header className="header">
@@ -514,6 +525,18 @@ function App() {
                               <p>
                                 <strong>Category:</strong> {course.category}
                               </p>
+
+                              <div className="course-rating">
+                                <span className="stars">
+                                  {renderStars(course.averageRating)}
+                                </span>
+
+                                <span>
+                                  {(course.averageRating || 0).toFixed(1)}{" "}
+                                  ({course.reviewCount || 0} review
+                                  {course.reviewCount === 1 ? "" : "s"})
+                                </span>
+                              </div>
 
                               {(isCourseOwner(course) || isAdmin) && (
                                 <div className="course-actions">
