@@ -2,6 +2,7 @@ import MyEnrollments from "./MyEnrollments";
 import CourseDetails from "./CourseDetails";
 import InstructorDashboard from "./InstructorDashboard";
 import Profile from "./Profile";
+import MyReviews from "./MyReviews";
 import { Link, Route, Routes, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "./App.css";
@@ -315,6 +316,7 @@ function App() {
             <Link to="/my-enrollments">My Enrollments</Link>
             <Link to="/instructor-dashboard">Instructor Dashboard</Link>
             <Link to="/profile">Profile</Link>
+            <Link to="/my-reviews">My Reviews</Link>
           </nav>
         )}
 
@@ -586,6 +588,8 @@ function App() {
             path="/profile"
             element={<Profile user={user} setUser={setUser} />}
           />
+
+          <Route path="/my-reviews" element={<MyReviews />} />
         </Routes>
       </main>
     </div>
