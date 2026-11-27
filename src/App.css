@@ -300,3 +300,38 @@ button:hover {
   color: #4b5563;
   font-weight: 600;
 }
+.error-message {
+  color: #dc2626;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.success-message {
+  color: #16a34a;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.field-error {
+  color: #dc2626;
+  font-size: 14px;
+  margin: -8px 0 12px;
+}
+
+input.invalid,
+textarea.invalid,
+select.invalid {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+.error-message {
+  color: #dc2626;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.success-message {
+  color: #16a34a;
+  font-weight: 600;
+  margin-bottom: 15px;
+}

@@ -20,6 +20,7 @@ function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMessage, setAuthMessage] = useState("");
+  const [authError, setAuthError] = useState("");
 
   const [courses, setCourses] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -30,6 +31,7 @@ function App() {
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const savedUser = localStorage.getItem("learnovaUser");
@@ -66,16 +68,40 @@ function App() {
         : "http://localhost:8080/api/courses";
 
       const response = await fetch(url);
-      const data = await response.json();
 
+      if (!response.ok) {
+        setError("Unable to load courses.");
+        return;
+      }
+
+      const data = await response.json();
       setCourses(data);
+      setError("");
     } catch (error) {
-      setMessage("Unable to load courses");
+      setError("Unable to connect to the server.");
     }
   };
 
   const handleAuth = async (event) => {
     event.preventDefault();
+
+    if (authMode === "signup" && !name.trim()) {
+      setAuthError("Name is required.");
+      return;
+    }
+
+    if (!email.trim()) {
+      setAuthError("Email is required.");
+      return;
+    }
+
+    if (!password || password.length < 6) {
+      setAuthError("Password must be at least 6 characters.");
+      return;
+    }
+
+    setAuthError("");
+    setAuthMessage("");
 
     const endpoint = authMode === "signup" ? "signup" : "login";
     const requestBody =
@@ -99,8 +125,10 @@ function App() {
       const data = await response.json();
 
       if (!response.ok) {
-        setAuthMessage(
-          typeof data === "string" ? data : "Authentication failed"
+        setAuthError(
+          typeof data === "string"
+            ? data
+            : "Invalid email or password."
         );
         return;
       }
@@ -111,9 +139,13 @@ function App() {
       setName("");
       setEmail("");
       setPassword("");
-      setAuthMessage("");
+      setAuthMessage(
+        authMode === "signup"
+          ? "Account created successfully!"
+          : "Logged in successfully!"
+      );
     } catch (error) {
-      setAuthMessage("Unable to connect to server");
+      setAuthError("Unable to connect to the server.");
     }
   };
 
@@ -121,6 +153,7 @@ function App() {
     setUser(null);
     localStorage.removeItem("learnovaUser");
     setAuthMessage("");
+    setAuthError("");
   };
 
   const startEditing = (course) => {
@@ -130,6 +163,7 @@ function App() {
     setPrice(course.price);
     setCategory(course.category || "");
     setMessage("");
+    setError("");
   };
 
   const cancelEditing = () => {
@@ -139,10 +173,34 @@ function App() {
     setPrice("");
     setCategory("");
     setMessage("");
+    setError("");
   };
 
   const saveCourse = async (event) => {
     event.preventDefault();
+
+    if (!title.trim()) {
+      setError("Course title is required.");
+      return;
+    }
+
+    if (!description.trim()) {
+      setError("Course description is required.");
+      return;
+    }
+
+    if (!price || Number(price) < 0) {
+      setError("Please enter a valid price.");
+      return;
+    }
+
+    if (!category) {
+      setError("Please select a category.");
+      return;
+    }
+
+    setError("");
+    setMessage("");
 
     const courseData = {
       title,
@@ -166,7 +224,12 @@ function App() {
       });
 
       if (!response.ok) {
-        throw new Error("Unable to save course");
+        setError(
+          editingCourseId
+            ? "Unable to update course."
+            : "Unable to add course."
+        );
+        return;
       }
 
       cancelEditing();
@@ -178,15 +241,14 @@ function App() {
 
       loadCourses();
     } catch (error) {
-      setMessage(
-        editingCourseId
-          ? "Unable to update course"
-          : "Unable to add course"
-      );
+      setError("Unable to connect to the server.");
     }
   };
 
   const deleteCourse = async (id) => {
+    setMessage("");
+    setError("");
+
     try {
       const response = await fetch(
         `http://localhost:8080/api/courses/${id}`,
@@ -197,13 +259,14 @@ function App() {
       );
 
       if (!response.ok) {
-        throw new Error("Unable to delete course");
+        setError("Unable to delete course. You may not have permission.");
+        return;
       }
 
       setMessage("Course deleted successfully!");
       loadCourses();
     } catch (error) {
-      setMessage("Unable to delete course");
+      setError("Unable to connect to the server.");
     }
   };
 
@@ -281,19 +344,25 @@ function App() {
 
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
                         setAuthMode(
                           authMode === "signup" ? "login" : "signup"
-                        )
-                      }
+                        );
+                        setAuthError("");
+                        setAuthMessage("");
+                      }}
                     >
                       {authMode === "signup"
                         ? "Already have an account? Login"
                         : "Need an account? Sign Up"}
                     </button>
 
+                    {authError && (
+                      <p className="error-message">{authError}</p>
+                    )}
+
                     {authMessage && (
-                      <p className="message">{authMessage}</p>
+                      <p className="success-message">{authMessage}</p>
                     )}
                   </section>
                 )}
@@ -311,7 +380,6 @@ function App() {
                           placeholder="Title"
                           value={title}
                           onChange={(event) => setTitle(event.target.value)}
-                          required
                         />
 
                         <textarea
@@ -320,7 +388,6 @@ function App() {
                           onChange={(event) =>
                             setDescription(event.target.value)
                           }
-                          required
                         />
 
                         <input
@@ -328,7 +395,6 @@ function App() {
                           placeholder="Price"
                           value={price}
                           onChange={(event) => setPrice(event.target.value)}
-                          required
                         />
 
                         <select
@@ -336,7 +402,6 @@ function App() {
                           onChange={(event) =>
                             setCategory(event.target.value)
                           }
-                          required
                         >
                           <option value="">Select a category</option>
                           {categories.map((item) => (
@@ -359,7 +424,13 @@ function App() {
                         )}
                       </form>
 
-                      {message && <p className="message">{message}</p>}
+                      {error && (
+                        <p className="error-message">{error}</p>
+                      )}
+
+                      {message && (
+                        <p className="success-message">{message}</p>
+                      )}
                     </section>
 
                     <section className="courses-section">
@@ -389,6 +460,10 @@ function App() {
                           </option>
                         ))}
                       </select>
+
+                      {error && (
+                        <p className="error-message">{error}</p>
+                      )}
 
                       <div className="course-list">
                         {courses.map((course) => (
